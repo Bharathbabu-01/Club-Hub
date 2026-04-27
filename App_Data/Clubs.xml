@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Clubs>
+  <Club>
+    <ClubId>1</ClubId>
+    <Name>Demo</Name>
+    <Description>Demo</Description>
+    <CreatedBy>TA</CreatedBy>
+    <CreatedDate>2026-04-26</CreatedDate>
+    <Members />
+  </Club>
+</Clubs>

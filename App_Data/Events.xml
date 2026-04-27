@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event>
+    <EventId>1</EventId>
+    <ClubId>1</ClubId>
+    <Name>Demo</Name>
+    <Description>Demo</Description>
+    <EventDate>2026-04-26</EventDate>
+    <CreatedBy>TA</CreatedBy>
+    <Attendees />
+  </Event>
+</Events>
