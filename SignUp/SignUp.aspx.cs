@@ -65,7 +65,7 @@ namespace Club
             txtConfirmPassword.Text = "";
         }
 
-        // Helper - checks if a username is already in Member.xml
+        // checks if a username is already in Member.xml
         private bool UsernameExists(string username)
         {
             string path = Server.MapPath("~/App_Data/Member.xml");
@@ -83,7 +83,7 @@ namespace Club
             return false;
         }
 
-        // Helper - writes a new Member node into Member.xml
+        // writes a new Member node into Member.xml
         private void SaveNewMember(string username, string hashedPassword)
         {
             string path = Server.MapPath("~/App_Data/Member.xml");

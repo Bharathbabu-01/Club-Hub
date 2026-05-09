@@ -10,16 +10,14 @@ namespace Club
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["Username"] != null && Session["Role"] != null)
-                lblWhoAmI.Text = "Logged in as: " + Session["Username"].ToString() +
-                    " (" + Session["Role"].ToString() + ")";
+                lblWhoAmI.Text = "Logged in as: " + Session["Username"] + " (" + Session["Role"] + ")";
         }
 
         protected void btnChange_Click(object sender, EventArgs e)
         {
             if (Session["Username"] == null || Session["Role"] == null)
             {
-                lblMessage.Text = "Your session expired. Please login again.";
-                lblMessage.ForeColor = System.Drawing.Color.Red;
+                SetMsg("Your session expired. Please login again.", false);
                 return;
             }
 
@@ -28,55 +26,40 @@ namespace Club
             string confirm = txtConfirmPassword.Text;
 
             if (current == "" || newPass == "" || confirm == "")
-            {
-                lblMessage.Text = "Please fill in all fields.";
-                lblMessage.ForeColor = System.Drawing.Color.Red;
-                return;
-            }
+            { SetMsg("Please fill in all fields.", false); return; }
 
             if (newPass != confirm)
-            {
-                lblMessage.Text = "New passwords do not match.";
-                lblMessage.ForeColor = System.Drawing.Color.Red;
-                return;
-            }
+            { SetMsg("New passwords do not match.", false); return; }
 
             if (current == newPass)
-            {
-                lblMessage.Text = "New password must be different from current password.";
-                lblMessage.ForeColor = System.Drawing.Color.Red;
-                return;
-            }
+            { SetMsg("New password must be different from current password.", false); return; }
 
             string username = Session["Username"].ToString();
             string role = Session["Role"].ToString();
 
+            // pick the right file based on whether they're a Member or Staff
             string xmlPath, nodeName;
             if (role == "Member") { xmlPath = "~/App_Data/Member.xml"; nodeName = "Member"; }
             else { xmlPath = "~/App_Data/staff.xml"; nodeName = "Staff"; }
 
-            string hashedCurrent = HashHelper.HashPassword(current);
-            string hashedNew = HashHelper.HashPassword(newPass);
-
-            bool changed = ChangePasswordInXml(xmlPath, nodeName, username, hashedCurrent, hashedNew);
+            bool changed = UpdateXml(xmlPath, nodeName, username,
+                HashHelper.HashPassword(current),
+                HashHelper.HashPassword(newPass));
 
             if (changed)
             {
-                lblMessage.Text = "Password changed successfully!";
-                lblMessage.ForeColor = System.Drawing.Color.Green;
-                txtCurrentPassword.Text = "";
-                txtNewPassword.Text = "";
-                txtConfirmPassword.Text = "";
+                SetMsg("Password changed successfully!", true);
+                txtCurrentPassword.Text = txtNewPassword.Text = txtConfirmPassword.Text = "";
             }
             else
             {
-                lblMessage.Text = "Current password is wrong.";
-                lblMessage.ForeColor = System.Drawing.Color.Red;
+                SetMsg("Current password is wrong.", false);
             }
         }
 
-        private bool ChangePasswordInXml(string virtualPath, string nodeName,
-            string username, string hashedCurrent, string hashedNew)
+        // finds the matching row, checks the old hash, writes the new one
+        private bool UpdateXml(string virtualPath, string nodeName,
+            string username, string oldHash, string newHash)
         {
             string path = Server.MapPath(virtualPath);
             XmlDocument doc = new XmlDocument();
@@ -85,14 +68,20 @@ namespace Club
             foreach (XmlNode node in doc.SelectNodes("//" + nodeName))
             {
                 if (node["Username"].InnerText == username &&
-                    node["Password"].InnerText == hashedCurrent)
+                    node["Password"].InnerText == oldHash)
                 {
-                    node["Password"].InnerText = hashedNew;
+                    node["Password"].InnerText = newHash;
                     doc.Save(path);
                     return true;
                 }
             }
             return false;
+        }
+
+        private void SetMsg(string text, bool ok)
+        {
+            lblMessage.Text = text;
+            lblMessage.ForeColor = ok ? System.Drawing.Color.Green : System.Drawing.Color.Red;
         }
     }
 }

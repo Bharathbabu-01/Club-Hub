@@ -24,45 +24,29 @@ namespace Club
                 return;
             }
 
-            // Hash the password using the DLL
             string hashedPassword = HashHelper.HashPassword(password);
 
-            // Check the right XML file based on what they picked
             bool valid = false;
             if (loginType == "Member")
-            {
-                valid = CheckXmlLogin("~/App_Data/Member.xml", "Member",
-                    username, hashedPassword);
-            }
+                valid = CheckXmlLogin("~/App_Data/Member.xml", "Member", username, hashedPassword);
             else
-            {
-                valid = CheckXmlLogin("~/App_Data/staff.xml", "Staff",
-                    username, hashedPassword);
-            }
+                valid = CheckXmlLogin("~/App_Data/staff.xml", "Staff", username, hashedPassword);
 
             if (valid)
             {
-                // Store role in session so Member.aspx and Staff.aspx
+                // keep the role in session so the dashboard pages know who's logged in
                 Session["Role"] = loginType;
                 Session["Username"] = username;
-
-                // Tell Forms Authentication this user is logged in.
                 FormsAuthentication.SetAuthCookie(username, false);
 
-                // If user was redirected here from a protected page, go back there.
+                // go back to wherever they were trying to reach, or the right dashboard
                 string returnUrl = Request.QueryString["ReturnUrl"];
                 if (!string.IsNullOrEmpty(returnUrl))
-                {
                     Response.Redirect(returnUrl);
-                }
                 else if (loginType == "Member")
-                {
                     Response.Redirect("~/Member/Member.aspx");
-                }
                 else
-                {
                     Response.Redirect("~/Staff/Staff.aspx");
-                }
             }
             else
             {
@@ -70,6 +54,7 @@ namespace Club
             }
         }
 
+        // walks the XML file and checks if username + hashed password match any row
         private bool CheckXmlLogin(string virtualPath, string nodeName,
             string username, string hashedPassword)
         {
@@ -77,14 +62,11 @@ namespace Club
             XmlDocument doc = new XmlDocument();
             doc.Load(path);
 
-            XmlNodeList list = doc.SelectNodes("//" + nodeName);
-            foreach (XmlNode node in list)
+            foreach (XmlNode node in doc.SelectNodes("//" + nodeName))
             {
                 if (node["Username"].InnerText == username &&
                     node["Password"].InnerText == hashedPassword)
-                {
                     return true;
-                }
             }
             return false;
         }

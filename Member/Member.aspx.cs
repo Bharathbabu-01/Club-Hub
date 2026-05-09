@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Web.Security;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using System.Xml;
@@ -9,18 +9,35 @@ namespace Club
 {
     public partial class Member : Page
     {
+        // reads one of our two auth cookies
+        private string GetCookie(string name)
+        {
+            HttpCookie c = Request.Cookies[name];
+            return c != null ? c.Value : null;
+        }
+
+        // null-safe XML child read - returns "" instead of crashing on missing nodes
+        private static string T(XmlNode n, string tag)
+        {
+            XmlNode child = n[tag];
+            return child != null ? child.InnerText : "";
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["Role"] == null || Session["Role"].ToString() != "Member")
+            string role = Session["Role"] != null ? Session["Role"].ToString() : null;
+            string user = Session["Username"] != null ? Session["Username"].ToString() : null;
+
+            // kick anyone who isn't a Member back to login
+            if (role == null || role != "Member")
             {
-                FormsAuthentication.SignOut();
-                Session.Clear();
                 Response.Redirect("~/Login/Login.aspx");
                 return;
             }
 
-            lblWelcome.Text = "Logged in as Member: " + Session["Username"].ToString();
+            lblWelcome.Text = "Logged in as Member: " + user;
 
+            // only runs on first load, not on button clicks
             if (!IsPostBack)
             {
                 LoadClubs();
@@ -28,135 +45,108 @@ namespace Club
             }
         }
 
+        // Clubs
+
         private void LoadClubs()
         {
-            string username = Session["Username"].ToString();
-            string path = Server.MapPath("~/App_Data/Clubs.xml");
-
+            string username = Session["Username"] != null ? Session["Username"].ToString() : null;
             XmlDocument doc = new XmlDocument();
-            doc.Load(path);
+            doc.Load(Server.MapPath("~/App_Data/Clubs.xml"));
 
-            XmlNodeList clubNodes = doc.SelectNodes("//Club");
-
-            List<ClubRow> rows = new List<ClubRow>();
-            foreach (XmlNode club in clubNodes)
+            var rows = new List<ClubRow>();
+            foreach (XmlNode c in doc.SelectNodes("//Club"))
             {
-                string clubId = club["ClubId"].InnerText;
-                string name = club["Name"].InnerText;
-                string description = club["Description"].InnerText;
-                string createdBy = club["CreatedBy"].InnerText;
+                int cnt = 0;
+                bool isMember = false;
+                XmlNode mn = c["Members"];
+                if (mn != null)
+                    foreach (XmlNode m in mn.ChildNodes)
+                    { cnt++; if (m.InnerText == username) isMember = true; }
 
-                XmlNode membersNode = club["Members"];
-                int memberCount = 0;
-                bool userIsMember = false;
-                if (membersNode != null)
+                rows.Add(new ClubRow
                 {
-                    foreach (XmlNode m in membersNode.ChildNodes)
-                    {
-                        memberCount++;
-                        if (m.InnerText == username)
-                            userIsMember = true;
-                    }
-                }
-
-                ClubRow row = new ClubRow();
-                row.ClubId = clubId;
-                row.Name = name;
-                row.Description = description;
-                row.CreatedBy = createdBy;
-                row.MemberCount = memberCount;
-                row.Action = userIsMember ? "Leave" : "Join";
-                rows.Add(row);
+                    ClubId = T(c, "ClubId"),
+                    Name = T(c, "Name"),
+                    Description = T(c, "Description"),
+                    CreatedBy = T(c, "CreatedBy"),
+                    MemberCount = cnt,
+                    Action = isMember ? "Leave" : "Join"
+                });
             }
 
-            if (rows.Count == 0)
-            {
-                pnlNoClubs.Visible = true;
-                rptClubs.Visible = false;
-            }
-            else
-            {
-                pnlNoClubs.Visible = false;
-                rptClubs.Visible = true;
-                rptClubs.DataSource = rows;
-                rptClubs.DataBind();
-            }
+            bool empty = rows.Count == 0;
+            pnlNoClubs.Visible = empty;
+            rptClubs.Visible = !empty;
+            if (!empty) { rptClubs.DataSource = rows; rptClubs.DataBind(); }
         }
 
         protected void rptClubs_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
-            string action = e.CommandName;
-            string clubId = e.CommandArgument.ToString();
-            string username = Session["Username"].ToString();
+            string user = Session["Username"] != null ? Session["Username"].ToString() : null;
+            string cid = e.CommandArgument.ToString();
 
-            if (action == "Join")
+            if (e.CommandName == "Join")
             {
-                JoinClub(clubId, username);
+                JoinClub(cid, user);
                 lblClubMessage.Text = "You joined the club!";
             }
-            else if (action == "Leave")
+            else if (e.CommandName == "Leave")
             {
-                LeaveClub(clubId, username);
-                RemoveUserRsvpsForClub(clubId, username);
-                lblClubMessage.Text = "You left the club. Your RSVPs for that club's events were removed.";
+                LeaveClub(cid, user);
+                RemoveRsvpsForClub(cid, user);  // clean up their RSVPs for this club too
+                lblClubMessage.Text = "Left the club. Your RSVPs for its events were removed.";
             }
 
             LoadClubs();
             LoadEvents();
         }
 
-        private void JoinClub(string clubId, string username)
+        private void JoinClub(string clubId, string user)
         {
             string path = Server.MapPath("~/App_Data/Clubs.xml");
             XmlDocument doc = new XmlDocument();
             doc.Load(path);
 
-            foreach (XmlNode club in doc.SelectNodes("//Club"))
-            {
-                if (club["ClubId"].InnerText == clubId)
+            foreach (XmlNode c in doc.SelectNodes("//Club"))
+                if (T(c, "ClubId") == clubId)
                 {
-                    XmlNode membersNode = club["Members"];
-                    if (membersNode == null)
-                    {
-                        membersNode = doc.CreateElement("Members");
-                        club.AppendChild(membersNode);
-                    }
-                    foreach (XmlNode m in membersNode.ChildNodes)
-                        if (m.InnerText == username) return;
+                    XmlNode mn = c["Members"];
+                    if (mn == null) { mn = doc.CreateElement("Members"); c.AppendChild(mn); }
 
-                    XmlElement newMember = doc.CreateElement("MemberUsername");
-                    newMember.InnerText = username;
-                    membersNode.AppendChild(newMember);
+                    // don't add the same person twice
+                    foreach (XmlNode m in mn.ChildNodes)
+                        if (m.InnerText == user) return;
+
+                    XmlElement el = doc.CreateElement("MemberUsername");
+                    el.InnerText = user;
+                    mn.AppendChild(el);
                     doc.Save(path);
                     return;
                 }
-            }
         }
 
-        private void LeaveClub(string clubId, string username)
+        private void LeaveClub(string clubId, string user)
         {
             string path = Server.MapPath("~/App_Data/Clubs.xml");
             XmlDocument doc = new XmlDocument();
             doc.Load(path);
 
-            foreach (XmlNode club in doc.SelectNodes("//Club"))
-            {
-                if (club["ClubId"].InnerText == clubId)
+            foreach (XmlNode c in doc.SelectNodes("//Club"))
+                if (T(c, "ClubId") == clubId)
                 {
-                    XmlNode membersNode = club["Members"];
-                    if (membersNode == null) return;
+                    XmlNode mn = c["Members"];
+                    if (mn == null) return;
 
-                    XmlNode toRemove = null;
-                    foreach (XmlNode m in membersNode.ChildNodes)
-                        if (m.InnerText == username) { toRemove = m; break; }
+                    XmlNode toRm = null;
+                    foreach (XmlNode m in mn.ChildNodes)
+                        if (m.InnerText == user) { toRm = m; break; }
 
-                    if (toRemove != null) { membersNode.RemoveChild(toRemove); doc.Save(path); }
+                    if (toRm != null) { mn.RemoveChild(toRm); doc.Save(path); }
                     return;
                 }
-            }
         }
 
-        private void RemoveUserRsvpsForClub(string clubId, string username)
+        private void RemoveRsvpsForClub(string clubId, string user)
         {
             string path = Server.MapPath("~/App_Data/Events.xml");
             XmlDocument doc = new XmlDocument();
@@ -165,152 +155,127 @@ namespace Club
 
             foreach (XmlNode ev in doc.SelectNodes("//Event"))
             {
-                if (ev["ClubId"].InnerText != clubId) continue;
-                XmlNode attendeesNode = ev["Attendees"];
-                if (attendeesNode == null) continue;
+                if (T(ev, "ClubId") != clubId) continue;
+                XmlNode an = ev["Attendees"];
+                if (an == null) continue;
 
-                XmlNode toRemove = null;
-                foreach (XmlNode att in attendeesNode.ChildNodes)
-                    if (att.InnerText == username) { toRemove = att; break; }
+                XmlNode toRm = null;
+                foreach (XmlNode a in an.ChildNodes)
+                    if (a.InnerText == user) { toRm = a; break; }
 
-                if (toRemove != null) { attendeesNode.RemoveChild(toRemove); changed = true; }
+                if (toRm != null) { an.RemoveChild(toRm); changed = true; }
             }
+
             if (changed) doc.Save(path);
         }
 
+        // Events
+        // only shows events for clubs the user has actually joined
+
         private void LoadEvents()
         {
-            string username = Session["Username"].ToString();
+            string username = Session["Username"] != null ? Session["Username"].ToString() : null;
 
-            XmlDocument clubsDoc = new XmlDocument();
-            clubsDoc.Load(Server.MapPath("~/App_Data/Clubs.xml"));
+            XmlDocument cdoc = new XmlDocument();
+            cdoc.Load(Server.MapPath("~/App_Data/Clubs.xml"));
 
-            XmlDocument eventsDoc = new XmlDocument();
-            eventsDoc.Load(Server.MapPath("~/App_Data/Events.xml"));
+            XmlDocument edoc = new XmlDocument();
+            edoc.Load(Server.MapPath("~/App_Data/Events.xml"));
 
-            HashSet<string> joinedClubIds = new HashSet<string>();
-            Dictionary<string, string> clubNameMap = new Dictionary<string, string>();
+            var joined = new List<string>();
+            var nameMap = new Dictionary<string, string>();
 
-            foreach (XmlNode club in clubsDoc.SelectNodes("//Club"))
+            foreach (XmlNode c in cdoc.SelectNodes("//Club"))
             {
-                string clubId = club["ClubId"].InnerText;
-                clubNameMap[clubId] = club["Name"].InnerText;
-
-                XmlNode membersNode = club["Members"];
-                if (membersNode != null)
-                    foreach (XmlNode m in membersNode.ChildNodes)
-                        if (m.InnerText == username) { joinedClubIds.Add(clubId); break; }
+                string cid = T(c, "ClubId");
+                nameMap[cid] = T(c, "Name");
+                XmlNode mn = c["Members"];
+                if (mn != null)
+                    foreach (XmlNode m in mn.ChildNodes)
+                        if (m.InnerText == username) { joined.Add(cid); break; }
             }
 
-            List<EventRow> rows = new List<EventRow>();
-            foreach (XmlNode ev in eventsDoc.SelectNodes("//Event"))
+            var rows = new List<EventRow>();
+            foreach (XmlNode ev in edoc.SelectNodes("//Event"))
             {
-                string clubId = ev["ClubId"].InnerText;
-                if (!joinedClubIds.Contains(clubId)) continue;
+                string cid = T(ev, "ClubId");
+                if (!joined.Contains(cid)) continue;  // skip events for clubs they're not in
 
-                EventRow row = new EventRow();
-                row.EventId = ev["EventId"].InnerText;
-                row.ClubId = clubId;
-                row.ClubName = clubNameMap.ContainsKey(clubId) ? clubNameMap[clubId] : "(unknown)";
-                row.Name = ev["Name"].InnerText;
-                row.Description = ev["Description"].InnerText;
-                row.EventDate = ev["EventDate"].InnerText;
+                int cnt = 0;
+                bool attending = false;
+                XmlNode an = ev["Attendees"];
+                if (an != null)
+                    foreach (XmlNode a in an.ChildNodes)
+                    { cnt++; if (a.InnerText == username) attending = true; }
 
-                XmlNode attendeesNode = ev["Attendees"];
-                int count = 0; bool userAttending = false;
-                if (attendeesNode != null)
-                    foreach (XmlNode att in attendeesNode.ChildNodes)
-                    { count++; if (att.InnerText == username) userAttending = true; }
-
-                row.AttendeeCount = count;
-                row.RsvpStatus = userAttending ? "Yes" : "No";
-                row.Action = userAttending ? "Cancel" : "Attend";
-                rows.Add(row);
+                rows.Add(new EventRow
+                {
+                    EventId = T(ev, "EventId"),
+                    ClubId = cid,
+                    ClubName = nameMap.ContainsKey(cid) ? nameMap[cid] : "(unknown)",
+                    Name = T(ev, "Name"),
+                    Description = T(ev, "Description"),
+                    EventDate = T(ev, "EventDate"),
+                    AttendeeCount = cnt,
+                    RsvpStatus = attending ? "Yes" : "No",
+                    Action = attending ? "Cancel" : "Attend"
+                });
             }
 
-            if (rows.Count == 0)
-            {
-                pnlNoEvents.Visible = true;
-                rptEvents.Visible = false;
-            }
-            else
-            {
-                pnlNoEvents.Visible = false;
-                rptEvents.Visible = true;
-                rptEvents.DataSource = rows;
-                rptEvents.DataBind();
-            }
+            bool empty = rows.Count == 0;
+            pnlNoEvents.Visible = empty;
+            rptEvents.Visible = !empty;
+            if (!empty) { rptEvents.DataSource = rows; rptEvents.DataBind(); }
         }
 
         protected void rptEvents_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
+            string user = Session["Username"] != null ? Session["Username"].ToString() : null;
             string action = e.CommandName;
             string eventId = e.CommandArgument.ToString();
-            string username = Session["Username"].ToString();
+            string path = Server.MapPath("~/App_Data/Events.xml");
 
-            if (action == "Attend")
+            XmlDocument doc = new XmlDocument();
+            doc.Load(path);
+
+            foreach (XmlNode ev in doc.SelectNodes("//Event"))
             {
-                AttendEvent(eventId, username);
-                lblEventMessage.Text = "RSVP confirmed - you are attending.";
+                if (T(ev, "EventId") != eventId) continue;
+
+                XmlNode an = ev["Attendees"];
+                if (an == null) { an = doc.CreateElement("Attendees"); ev.AppendChild(an); }
+
+                if (action == "Attend")
+                {
+                    bool already = false;
+                    foreach (XmlNode a in an.ChildNodes)
+                        if (a.InnerText == user) { already = true; break; }
+
+                    if (!already)
+                    {
+                        XmlElement el = doc.CreateElement("AttendeeUsername");
+                        el.InnerText = user;
+                        an.AppendChild(el);
+                        doc.Save(path);
+                    }
+                    lblEventMessage.Text = already ? "Already attending." : "RSVP confirmed!";
+                }
+                else if (action == "Cancel")
+                {
+                    XmlNode toRm = null;
+                    foreach (XmlNode a in an.ChildNodes)
+                        if (a.InnerText == user) { toRm = a; break; }
+
+                    if (toRm != null) { an.RemoveChild(toRm); doc.Save(path); }
+                    lblEventMessage.Text = "RSVP canceled.";
+                }
+                break;
             }
-            else if (action == "Cancel")
-            {
-                CancelEventRsvp(eventId, username);
-                lblEventMessage.Text = "RSVP canceled - you are no longer attending.";
-            }
+
             LoadEvents();
         }
 
-        private void AttendEvent(string eventId, string username)
-        {
-            string path = Server.MapPath("~/App_Data/Events.xml");
-            XmlDocument doc = new XmlDocument();
-            doc.Load(path);
-
-            foreach (XmlNode ev in doc.SelectNodes("//Event"))
-            {
-                if (ev["EventId"].InnerText == eventId)
-                {
-                    XmlNode attendeesNode = ev["Attendees"];
-                    if (attendeesNode == null)
-                    {
-                        attendeesNode = doc.CreateElement("Attendees");
-                        ev.AppendChild(attendeesNode);
-                    }
-                    foreach (XmlNode att in attendeesNode.ChildNodes)
-                        if (att.InnerText == username) return;
-
-                    XmlElement newAtt = doc.CreateElement("AttendeeUsername");
-                    newAtt.InnerText = username;
-                    attendeesNode.AppendChild(newAtt);
-                    doc.Save(path);
-                    return;
-                }
-            }
-        }
-
-        private void CancelEventRsvp(string eventId, string username)
-        {
-            string path = Server.MapPath("~/App_Data/Events.xml");
-            XmlDocument doc = new XmlDocument();
-            doc.Load(path);
-
-            foreach (XmlNode ev in doc.SelectNodes("//Event"))
-            {
-                if (ev["EventId"].InnerText == eventId)
-                {
-                    XmlNode attendeesNode = ev["Attendees"];
-                    if (attendeesNode == null) return;
-
-                    XmlNode toRemove = null;
-                    foreach (XmlNode att in attendeesNode.ChildNodes)
-                        if (att.InnerText == username) { toRemove = att; break; }
-
-                    if (toRemove != null) { attendeesNode.RemoveChild(toRemove); doc.Save(path); }
-                    return;
-                }
-            }
-        }
+        // Nav
 
         protected void btnChangePassword_Click(object sender, EventArgs e)
         {
@@ -319,9 +284,9 @@ namespace Club
 
         protected void btnLogout_Click(object sender, EventArgs e)
         {
-            FormsAuthentication.SignOut();
-            Session.Clear();
-            Session.Abandon();
+            // expire both cookies by backdating them
+            Response.Cookies.Add(new HttpCookie("ClubAuthUser") { Path = "/", Expires = DateTime.Now.AddDays(-1) });
+            Response.Cookies.Add(new HttpCookie("ClubAuthRole") { Path = "/", Expires = DateTime.Now.AddDays(-1) });
             Response.Redirect("~/Default.aspx");
         }
 
@@ -330,14 +295,15 @@ namespace Club
             Response.Redirect("~/Default.aspx");
         }
 
+        // properties (not fields) so Eval() in the Repeater can find them via reflection
         public class ClubRow
         {
             public string ClubId { get; set; }
             public string Name { get; set; }
             public string Description { get; set; }
             public string CreatedBy { get; set; }
-            public int MemberCount { get; set; }
             public string Action { get; set; }
+            public int MemberCount { get; set; }
         }
 
         public class EventRow
@@ -348,9 +314,9 @@ namespace Club
             public string Name { get; set; }
             public string Description { get; set; }
             public string EventDate { get; set; }
-            public int AttendeeCount { get; set; }
             public string RsvpStatus { get; set; }
             public string Action { get; set; }
+            public int AttendeeCount { get; set; }
         }
     }
 }

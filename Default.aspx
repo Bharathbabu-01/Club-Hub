@@ -17,167 +17,13 @@
 
         <hr />
 
-        <h2>Account Tools (Self-Enrollment)</h2>
-        <asp:Label ID="lblLoginStatus" runat="server" Font-Bold="true"></asp:Label>
-        <br /><br />
-
-        <asp:Panel ID="pnlAnonymous" runat="server">
-            <p><i>You are not logged in.</i></p>
-            <asp:HyperLink ID="lnkSignUp" runat="server"
-                NavigateUrl="~/SignUp/SignUp.aspx"
-                Text="Sign up as a new member" />
-            &nbsp;|&nbsp;
-            <asp:HyperLink ID="lnkLogin" runat="server"
-                NavigateUrl="~/Login/Login.aspx"
-                Text="Login (Member or Staff)" />
-        </asp:Panel>
-
-        <asp:Panel ID="pnlLoggedIn" runat="server" Visible="false">
-            <asp:HyperLink ID="lnkChangePassword" runat="server"
-                NavigateUrl="../Page4/ChangePassword.aspx"
-                Text="Change Password" />
-            &nbsp;|&nbsp;
-            <asp:LinkButton ID="lnkLogout" runat="server"
-                Text="Logout"
-                OnClick="lnkLogout_Click" />
-        </asp:Panel>
-
-        <hr />
-
-        <h2>Site Information (Global.asax - Bharath)</h2>
-        <asp:Label ID="lblVisitors" runat="server"></asp:Label>
-        <br />
-        <asp:Label ID="lblStartTime" runat="server"></asp:Label>
-
-        <hr />
-
-        <h2>Cookie Demo (Bharath)</h2>
-        <asp:Label ID="lblCookie" runat="server"></asp:Label>
-        <br /><br />
-        <asp:Button ID="btnSaveCookie" runat="server"
-            Text="Save My Visit"
-            OnClick="btnSaveCookie_Click" />
-
-        <hr />
-
-        <h2>Word Filter Service - TryIt (Bharath)</h2>
-        <p>Type a club name or event name to check for bad words.</p>
-        Enter text:
-        <asp:TextBox ID="txtInput" runat="server" Width="200px"></asp:TextBox>
-        <br /><br />
-        <asp:Button ID="btnFilter" runat="server"
-            Text="Filter Text"
-            OnClick="btnFilter_Click" />
-        &nbsp;
-        <asp:Button ID="btnCheck" runat="server"
-            Text="Check If Clean"
-            OnClick="btnCheck_Click" />
-        &nbsp;
-        <asp:Button ID="btnBanned" runat="server"
-            Text="Show Banned Words"
-            OnClick="btnBanned_Click" />
-        <br /><br />
-        <asp:Label ID="lblResult" runat="server" ForeColor="Blue"></asp:Label>
-
-        <hr />
-
-        <h2>Profile Cookie (Siddhant)</h2>
-        <p>Stores a display name in cookie ClubProfile for 30 days.</p>
-        <asp:Label ID="lblProfileCookieStatus" runat="server"></asp:Label>
-        <br /><br />
-        Display name:
-        <asp:TextBox ID="txtProfileDisplayName" runat="server" Width="220px"></asp:TextBox>
-        &nbsp;
-        <asp:Button ID="btnSaveProfileCookie" runat="server"
-            Text="Save profile cookie"
-            OnClick="btnSaveProfileCookie_Click" />
-        &nbsp;
-        <asp:Button ID="btnClearProfileCookie" runat="server"
-            Text="Clear profile cookie"
-            OnClick="btnClearProfileCookie_Click" />
-
-        <hr />
-
-        <h2>Session State (Siddhant)</h2>
-        <p>Session["WorkingTopic"] holds a short note for this visit only.</p>
-        <asp:Label ID="lblSessionStatus" runat="server"></asp:Label>
-        <br /><br />
-        Working topic:
-        <asp:TextBox ID="txtSessionTopic" runat="server" Width="280px"></asp:TextBox>
-        &nbsp;
-        <asp:Button ID="btnSaveSession" runat="server"
-            Text="Save to session"
-            OnClick="btnSaveSession_Click" />
-        &nbsp;
-        <asp:Button ID="btnClearSession" runat="server"
-            Text="Clear session"
-            OnClick="btnClearSession_Click" />
-
-        <hr />
-
-        <h2>Hash TryIt (HashLibrary DLL - Siddhant)</h2>
-        <p>Type any password to see the SHA256 hash output.</p>
-        Enter password:
-        <asp:TextBox ID="txtHashInput" runat="server" Width="200px"></asp:TextBox>
-        <br /><br />
-        <asp:Button ID="btnHash" runat="server"
-            Text="Hash Password"
-            OnClick="btnHash_Click" />
-        <br /><br />
-        <asp:Label ID="lblHashResult" runat="server" ForeColor="Green"></asp:Label>
-
-        <hr />
-
-        <h2>CAPTCHA TryIt (User Control - Sherwin)</h2>
-        <p>Test the CAPTCHA user control below.</p>
-        <uc1:CaptchaControl ID="CaptchaControl1" runat="server" />
-        <br />
-        <asp:Button ID="btnVerifyCaptcha" runat="server"
-            Text="Verify CAPTCHA"
-            OnClick="btnVerifyCaptcha_Click" />
-        <br /><br />
-        <asp:Label ID="lblCaptchaResult" runat="server" ForeColor="Blue"></asp:Label>
-
-        <hr />
-
-        <h2>Weather Service TryIt (REST - Sherwin)</h2>
-        <p>Enter a city name to get live weather data.</p>
-        City:
-        <asp:TextBox ID="txtCity" runat="server" Width="200px"></asp:TextBox>
-        &nbsp;
-        <asp:DropDownList ID="ddlUnits" runat="server">
-            <asp:ListItem Value="metric" Text="Celsius (C)" />
-            <asp:ListItem Value="imperial" Text="Fahrenheit (F)" />
-        </asp:DropDownList>
-        <br /><br />
-        <asp:Button ID="btnWeather" runat="server"
-            Text="Get Weather"
-            OnClick="btnWeather_Click" />
-        <br /><br />
-        <asp:Label ID="lblWeatherResult" runat="server" ForeColor="DarkGreen"></asp:Label>
-
-        <hr />
-
-        <h2>ASU Calendar TryIt (WCF - Siddhant)</h2>
-        <p>Get upcoming ASU academic highlights.</p>
-        Max rows:
-        <asp:TextBox ID="txtCalendarMax" runat="server" Width="50px" Text="10"></asp:TextBox>
-        &nbsp;
-        <asp:Button ID="btnCalendar" runat="server"
-            Text="Load upcoming dates"
-            OnClick="btnCalendar_Click" />
-        <br /><br />
-        <asp:Label ID="lblCalendarResult" runat="server"></asp:Label>
-
-        <hr />
-
         <h2>Application and Components Summary Table</h2>
         <p><b>Deployment URL:</b>
            <a href="http://webstrarportal-env.eba-uzcvm8rb.us-west-2.elasticbeanstalk.com/sites/website22/Page0/Default.aspx">
               http://webstrarportal-env.eba-uzcvm8rb.us-west-2.elasticbeanstalk.com/sites/website22/Page0/Default.aspx
            </a>
         </p>
-        <p><b>Team contributions:</b> Bharath 34%, Siddhant 33%, Sherwin Vishesh Jathanna 33%</p>
+        <p><b>Team contributions:</b> Bharath 33.34%, Siddhant 33.34%, Sherwin Vishesh Jathanna 33.34%</p>
 
         <table border="1" cellpadding="5" cellspacing="0">
             <tr>
@@ -340,6 +186,161 @@
             </tr>
 
         </table>
+
+        <hr />
+
+
+        <h2>Account Tools (Self-Enrollment)</h2>
+        <asp:Label ID="lblLoginStatus" runat="server" Font-Bold="true"></asp:Label>
+        <br /><br />
+
+        <asp:Panel ID="pnlAnonymous" runat="server">
+            <p><i>You are not logged in.</i></p>
+            <asp:HyperLink ID="lnkSignUp" runat="server"
+                NavigateUrl="~/SignUp/SignUp.aspx"
+                Text="Sign up as a new member" />
+            &nbsp;|&nbsp;
+            <asp:HyperLink ID="lnkLogin" runat="server"
+                NavigateUrl="~/Login/Login.aspx"
+                Text="Login (Member or Staff)" />
+        </asp:Panel>
+
+        <asp:Panel ID="pnlLoggedIn" runat="server" Visible="false">
+            <asp:HyperLink ID="lnkChangePassword" runat="server"
+                NavigateUrl="../Page4/ChangePassword.aspx"
+                Text="Change Password" />
+            &nbsp;|&nbsp;
+            <asp:LinkButton ID="lnkLogout" runat="server"
+                Text="Logout"
+                OnClick="lnkLogout_Click" />
+        </asp:Panel>
+
+        <hr />
+
+        <h2>Site Information (Global.asax - Bharath)</h2>
+        <asp:Label ID="lblVisitors" runat="server"></asp:Label>
+        <br />
+        <asp:Label ID="lblStartTime" runat="server"></asp:Label>
+
+        <hr />
+
+        <h2>Cookie Demo (Bharath)</h2>
+        <asp:Label ID="lblCookie" runat="server"></asp:Label>
+        <br /><br />
+        <asp:Button ID="btnSaveCookie" runat="server"
+            Text="Save My Visit"
+            OnClick="btnSaveCookie_Click" />
+
+        <hr />
+
+        <h2>Word Filter Service - TryIt (Bharath)</h2>
+        <p>Type a club name or event name to check for bad words.</p>
+        Enter text:
+        <asp:TextBox ID="txtInput" runat="server" Width="200px"></asp:TextBox>
+        <br /><br />
+        <asp:Button ID="btnFilter" runat="server"
+            Text="Filter Text"
+            OnClick="btnFilter_Click" />
+        &nbsp;
+        <asp:Button ID="btnCheck" runat="server"
+            Text="Check If Clean"
+            OnClick="btnCheck_Click" />
+        &nbsp;
+        <asp:Button ID="btnBanned" runat="server"
+            Text="Show Banned Words"
+            OnClick="btnBanned_Click" />
+        <br /><br />
+        <asp:Label ID="lblResult" runat="server" ForeColor="Blue"></asp:Label>
+
+        <hr />
+
+        <h2>Profile Cookie (Siddhant)</h2>
+        <p>Stores a display name in cookie ClubProfile for 30 days.</p>
+        <asp:Label ID="lblProfileCookieStatus" runat="server"></asp:Label>
+        <br /><br />
+        Display name:
+        <asp:TextBox ID="txtProfileDisplayName" runat="server" Width="220px"></asp:TextBox>
+        &nbsp;
+        <asp:Button ID="btnSaveProfileCookie" runat="server"
+            Text="Save profile cookie"
+            OnClick="btnSaveProfileCookie_Click" />
+        &nbsp;
+        <asp:Button ID="btnClearProfileCookie" runat="server"
+            Text="Clear profile cookie"
+            OnClick="btnClearProfileCookie_Click" />
+
+        <hr />
+
+        <h2>Session State (Siddhant)</h2>
+        <p>Session["WorkingTopic"] holds a short note for this visit only.</p>
+        <asp:Label ID="lblSessionStatus" runat="server"></asp:Label>
+        <br /><br />
+        Working topic:
+        <asp:TextBox ID="txtSessionTopic" runat="server" Width="280px"></asp:TextBox>
+        &nbsp;
+        <asp:Button ID="btnSaveSession" runat="server"
+            Text="Save to session"
+            OnClick="btnSaveSession_Click" />
+        &nbsp;
+        <asp:Button ID="btnClearSession" runat="server"
+            Text="Clear session"
+            OnClick="btnClearSession_Click" />
+
+        <hr />
+
+        <h2>Hash TryIt (HashLibrary DLL - Siddhant)</h2>
+        <p>Type any password to see the SHA256 hash output.</p>
+        Enter password:
+        <asp:TextBox ID="txtHashInput" runat="server" Width="200px"></asp:TextBox>
+        <br /><br />
+        <asp:Button ID="btnHash" runat="server"
+            Text="Hash Password"
+            OnClick="btnHash_Click" />
+        <br /><br />
+        <asp:Label ID="lblHashResult" runat="server" ForeColor="Green"></asp:Label>
+
+        <hr />
+
+        <h2>CAPTCHA TryIt (User Control - Sherwin)</h2>
+        <p>Test the CAPTCHA user control below.</p>
+        <uc1:CaptchaControl ID="CaptchaControl1" runat="server" />
+        <br />
+        <asp:Button ID="btnVerifyCaptcha" runat="server"
+            Text="Verify CAPTCHA"
+            OnClick="btnVerifyCaptcha_Click" />
+        <br /><br />
+        <asp:Label ID="lblCaptchaResult" runat="server" ForeColor="Blue"></asp:Label>
+
+        <hr />
+
+        <h2>Weather Service TryIt (REST - Sherwin)</h2>
+        <p>Enter a city name to get live weather data.</p>
+        City:
+        <asp:TextBox ID="txtCity" runat="server" Width="200px"></asp:TextBox>
+        &nbsp;
+        <asp:DropDownList ID="ddlUnits" runat="server">
+            <asp:ListItem Value="metric" Text="Celsius (C)" />
+            <asp:ListItem Value="imperial" Text="Fahrenheit (F)" />
+        </asp:DropDownList>
+        <br /><br />
+        <asp:Button ID="btnWeather" runat="server"
+            Text="Get Weather"
+            OnClick="btnWeather_Click" />
+        <br /><br />
+        <asp:Label ID="lblWeatherResult" runat="server" ForeColor="DarkGreen"></asp:Label>
+
+        <hr />
+
+        <h2>ASU Calendar TryIt (WCF - Siddhant)</h2>
+        <p>Get upcoming ASU academic highlights.</p>
+        Max rows:
+        <asp:TextBox ID="txtCalendarMax" runat="server" Width="50px" Text="10"></asp:TextBox>
+        &nbsp;
+        <asp:Button ID="btnCalendar" runat="server"
+            Text="Load upcoming dates"
+            OnClick="btnCalendar_Click" />
+        <br /><br />
+        <asp:Label ID="lblCalendarResult" runat="server"></asp:Label>
 
         <hr />
 
